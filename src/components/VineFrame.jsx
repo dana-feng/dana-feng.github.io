@@ -18,10 +18,14 @@ function hash(str) {
 
 function seeded(seed) {
   let s = seed % 2147483647 || 1
-  return () => {
+  const next = () => {
     s = (s * 16807) % 2147483647
     return (s - 1) / 2147483646
   }
+  // the first few outputs of this generator barely differ between similar
+  // seeds (every card picked the same corner) — skip past them
+  for (let i = 0; i < 8; i++) next()
+  return next
 }
 
 // a point on the rounded-rectangle border, walking clockwise from the start
@@ -62,7 +66,13 @@ function cornerDistance(w, h, r, corner) {
   return marks[corner]
 }
 
-const FLOWER_TYPES = ['round', 'daisy', 'four', 'bell', 'cluster']
+// true: draw only the flowers around each card (no stems, leaves or tendrils)
+const FLOWERS_ONLY = false
+// true: plain vines — stem and leaves, no tendrils, and a single flower at the
+// tip of the main vine instead of blooms scattered along both
+const SIMPLE = true
+
+const FLOWER_TYPES = SIMPLE ? ['round', 'four'] : ['round', 'daisy', 'four', 'bell', 'cluster']
 
 function pickFlower(rand) {
   return {
@@ -138,7 +148,7 @@ function buildVine(w, h, r, from, length, rand, leafScale, bloomChance = 0) {
   for (let d = 0; d <= length; d += step) {
     const p = borderPoint(w, h, r, from + d)
     // wander a little in and out across the border line
-    const off = 1.6 * Math.sin(d / 11) + 1
+    const off = SIMPLE ? 0.7 * Math.sin(d / 14) + 0.8 : 1.6 * Math.sin(d / 11) + 1
     const x = p.x + p.nx * off
     const y = p.y + p.ny * off
     pts.push(`${x.toFixed(1)} ${y.toFixed(1)}`)
@@ -161,7 +171,7 @@ function buildVine(w, h, r, from, length, rand, leafScale, bloomChance = 0) {
         leaves.push({ x, y, angle, size: (outward ? 6 + rand() * 2.5 : 4 + rand() * 1.5) * leafScale })
       }
       side = rand() < 0.75 ? 1 : -1 // mostly outward, sometimes tucked in
-      nextLeaf = d + 10 + rand() * 10
+      nextLeaf = d + (SIMPLE ? 16 + rand() * 14 : 10 + rand() * 10)
     }
   }
   const tip = borderPoint(w, h, r, from + length)
@@ -169,7 +179,7 @@ function buildVine(w, h, r, from, length, rand, leafScale, bloomChance = 0) {
   return { d: `M${pts.join(' L')}`, leaves, tendrils, blooms, end }
 }
 
-function VineFrame({ children, seed = 'vine', radius = 8, className = '', blooms = 0.2 }) {
+function VineFrame({ children, seed = 'vine', radius = 8, className = '', blooms = 0.2, lush = false }) {
   const ref = useRef(null)
   const [size, setSize] = useState(null)
   const [onScreen, setOnScreen] = useState(true)
@@ -180,13 +190,17 @@ function VineFrame({ children, seed = 'vine', radius = 8, className = '', blooms
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    // layout size (offsetWidth ignores fade-in transforms), re-measured whenever
+    // the card itself resizes — e.g. once web fonts load and the text reflows
     const update = () => {
-      const box = el.firstElementChild?.getBoundingClientRect()
-      if (box) setSize({ w: box.width, h: box.height })
+      const child = el.firstElementChild
+      if (child) setSize({ w: child.offsetWidth, h: child.offsetHeight })
     }
     update()
     const ro = new ResizeObserver(update)
     ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    document.fonts?.ready.then(update)
     // pause the sway animations while the card is off screen
     const io = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { rootMargin: '100px' })
     io.observe(el)
@@ -208,11 +222,32 @@ function VineFrame({ children, seed = 'vine', radius = 8, className = '', blooms
     // leaves read much smaller on a phone, so grow them there
     const phone = window.matchMedia('(max-width: 768px)').matches
     const scale = phone ? 1.5 : w < 220 ? 0.8 : 1
+    if (SIMPLE) {
+      // a short sprig curling round one corner, sometimes a second tiny one on
+      // another corner — lengths, corners and centering vary per card so rows
+      // don't all look alike
+      const len1 = Math.min(perimeter * (0.08 + rand() * 0.08), 150)
+      const shift1 = (rand() - 0.5) * len1 * 0.8
+      const out = [
+        { ...buildVine(w, h, r, cornerDistance(w, h, r, corner) - len1 / 2 + shift1, len1, rand, scale, 0), flower: true },
+      ]
+      if (lush) {
+        // the profile photo: two fuller vines on opposite corners
+        const len2 = perimeter * (0.16 + rand() * 0.08)
+        out[0] = { ...buildVine(w, h, r, cornerDistance(w, h, r, corner) - perimeter * 0.12, perimeter * (0.22 + rand() * 0.08), rand, scale, 0), flower: true }
+        out.push({ ...buildVine(w, h, r, cornerDistance(w, h, r, (corner + 2) % 4) - len2 / 2, len2, rand, scale, 0), flower: true })
+      } else if (rand() < 0.45) {
+        const corner2 = (corner + 1 + Math.floor(rand() * 3)) % 4
+        const len2 = Math.min(perimeter * (0.04 + rand() * 0.04), 70)
+        out.push({ ...buildVine(w, h, r, cornerDistance(w, h, r, corner2) - len2 / 2, len2, rand, scale, 0), flower: false })
+      }
+      return out
+    }
     return [
       { ...buildVine(w, h, r, cornerDistance(w, h, r, corner) - mainLen / 2, mainLen, rand, scale, blooms), flower: true },
       { ...buildVine(w, h, r, cornerDistance(w, h, r, (corner + 2) % 4) - shortLen / 2, shortLen, rand, scale, blooms), flower: blooms > 0 },
     ]
-  }, [size, radius, seed, blooms])
+  }, [size, radius, seed, blooms, lush])
 
   return (
     <div ref={ref} className={`vine-frame ${onScreen ? '' : 'vine-frame-paused'} ${className}`.replace(/\s+/g, ' ').trim()}>
@@ -221,6 +256,7 @@ function VineFrame({ children, seed = 'vine', radius = 8, className = '', blooms
         <svg className="vine-frame-svg" width={size.w} height={size.h} aria-hidden="true">
           {vines.map((v, vi) => (
             <g key={vi}>
+              {!FLOWERS_ONLY && (
               <motion.path
                 d={v.d}
                 className="vine-stem vine-frame-stem"
@@ -229,7 +265,8 @@ function VineFrame({ children, seed = 'vine', radius = 8, className = '', blooms
                 viewport={{ once: true, margin: '0px 0px -10% 0px' }}
                 transition={{ duration: 3.2, ease: 'easeInOut', delay: vi * 0.6 }}
               />
-              {v.leaves.map((l, i) => (
+              )}
+              {!FLOWERS_ONLY && v.leaves.map((l, i) => (
                 <g key={`l${i}`} transform={`translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) rotate(${l.angle.toFixed(1)})`}>
                   <g className="vine-leaf-sway" style={sway(i + vi * 5)}>
                     <motion.path
@@ -241,7 +278,7 @@ function VineFrame({ children, seed = 'vine', radius = 8, className = '', blooms
                   </g>
                 </g>
               ))}
-              {v.tendrils.map((t, i) => (
+              {!FLOWERS_ONLY && !SIMPLE && v.tendrils.map((t, i) => (
                 <g key={`t${i}`} transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.angle.toFixed(1)})`}>
                   <g className="vine-tendril-sway" style={sway(i + 4)}>
                     <motion.path d={tendrilPath(t.size, t.side)} className="vine-tendril" {...appear(animate, i + 3)} style={{ originX: 0, originY: 0.5 }} />

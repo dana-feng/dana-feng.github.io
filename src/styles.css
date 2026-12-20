@@ -127,7 +127,7 @@ body.modal-open .signature {
 .nav-link {
     background: none;
     border: none;
-    color: rgba(var(--text-rgb), 0.7);
+    color: rgb(var(--text-rgb));
     font-family: 'Reenie Beanie', cursive;
     font-size: 26px;
     line-height: 1;
@@ -180,6 +180,8 @@ body.modal-open .signature {
 
 .signature .publication-award {
     color: rgba(var(--text-rgb), 0.6);
+    font-size: 12px;
+    margin-top: 2px;
 }
 
 .signature .theme-toggle {
@@ -251,10 +253,15 @@ body.modal-open .signature {
 }
 
 .page-section {
-    min-height: 100dvh;
     padding: clamp(60px, 9vh, 90px) 20px clamp(48px, 8vh, 80px);
     display: flex;
     flex-direction: column;
+}
+
+/* every section fills the screen, with its content centered in it */
+.page-section {
+    min-height: 100dvh;
+    justify-content: center;
 }
 
 .about-content {
@@ -290,6 +297,15 @@ body.modal-open .signature {
     overflow: hidden;
     background-color: rgba(var(--card-rgb), 0.07);
     box-shadow: 0 0 0 1px rgba(var(--card-rgb), 0.12);
+    /* it's a button now (opens the photo) — reset button chrome */
+    display: block;
+    border: 0;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.profile-picture-wrapper:hover {
+    background-color: rgba(var(--card-rgb), 0.11);
 }
 
 .profile-picture {
@@ -400,26 +416,69 @@ body.modal-open .signature {
     max-height: 500px;
 }
 
+/* papers: one row each, full title / authors / venue — the usual academic list */
 .publications-list {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: clamp(14px, 2.5vh, 24px);
+    grid-template-columns: 1fr;
+    gap: clamp(10px, 1.6vh, 14px);
     width: 100%;
 }
 
 .publication-item {
     position: relative;
-    aspect-ratio: 1 / 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    overflow: hidden;
-    padding: clamp(16px, 3vh, 28px);
+    display: block;
+    padding: clamp(14px, 2vh, 18px) clamp(16px, 2.4vh, 22px);
+    text-align: left;
     background-color: rgba(var(--card-rgb), 0.07);
     border-radius: 8px;
     border-left: 2px solid transparent;
     transition: background-color 0.2s ease, border-color 0.2s ease;
     cursor: pointer;
+}
+
+.publication-item .publication-title {
+    font-size: clamp(15px, 2vh, 17px);
+    line-height: 1.35;
+    margin-bottom: 6px;
+}
+
+/* full-strength text in rows — the faded white read as grey */
+.publication-item .publication-authors {
+    font-size: clamp(13px, 1.7vh, 15px);
+    margin-bottom: 2px;
+    color: rgb(var(--text-rgb));
+}
+
+.publication-item .publication-venue {
+    font-size: clamp(13px, 1.7vh, 15px);
+    margin-bottom: 0;
+    color: rgb(var(--text-rgb));
+}
+
+/* art and project rows: small thumbnail on the left, text beside it */
+.row-with-thumb {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 1.8vh, 16px);
+}
+
+.row-thumb {
+    flex: 0 0 auto;
+    width: clamp(52px, 7vh, 64px);
+    height: clamp(52px, 7vh, 64px);
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+}
+
+.row-thumb-logo {
+    border-radius: 22%;
+}
+
+.publication-item .publication-award {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
 }
 
 .publication-item:hover {
@@ -476,11 +535,12 @@ body.modal-open .signature {
     color: rgba(var(--text-rgb), 0.8);
 }
 
+/* small secondary text (awards, "coming soon", footer date): the serif, in
+   italics — the handwritten font is kept for headings and nav only */
 .publication-award {
     font-size: clamp(13px, 1.8vh, 16px);
     color: var(--accent);
-    font-weight: 600;
-    font-family: 'Reenie Beanie', cursive !important;
+    font-style: italic;
     margin-top: 6px;
 }
 
@@ -673,6 +733,36 @@ body.modal-open .signature {
     flex: 0 0 auto;
 }
 
+/* text link at the bottom of a section — styled like the top nav tabs */
+.section-sublink {
+    width: 100%;
+    text-align: center;
+    margin-top: clamp(10px, 2vh, 20px);
+    font-family: 'Reenie Beanie', cursive;
+    font-size: clamp(22px, 3vh, 26px);
+    line-height: 1;
+}
+
+.section-sublink a,
+.section-sublink button {
+    position: relative; /* anchors the hover vine (.nav-vine) */
+    display: inline-block;
+    font: inherit;
+    color: rgb(var(--text-rgb));
+    background: none;
+    border: 0;
+    padding: 6px 4px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.section-sublink a:hover,
+.section-sublink button:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
 .heading-accent {
     display: inline-block;
     vertical-align: middle;
@@ -731,23 +821,6 @@ body.modal-open .signature {
     border-left-color: rgba(var(--accent-rgb), 0.5);
 }
 
-.art-site-card {
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    color: var(--accent);
-    font-family: 'Reenie Beanie', cursive;
-    font-size: clamp(13px, 1.8vh, 16px);
-    text-decoration: underline;
-    text-decoration-style: dotted;
-    text-underline-offset: 3px;
-    padding: 16px;
-}
-
-.art-site-card:hover {
-    text-decoration-style: solid;
-}
-
 .art-card-image-wrap {
     position: relative;
     flex: 1;
@@ -766,7 +839,6 @@ body.modal-open .signature {
     /* a 1:1 card at near-full screen width eats more than half the
        viewport — give research and art cards one shared fixed height
        so the two sections match and more than one card fits */
-    .publication-item,
     .art-card {
         aspect-ratio: unset;
         height: 200px;
@@ -799,11 +871,6 @@ body.modal-open .signature {
 .art-card-title {
     font-size: clamp(12px, 1.6vh, 15px);
     font-weight: 600;
-}
-
-.art-modal-title {
-    font-size: clamp(20px, 3vh, 26px);
-    margin-bottom: 10px;
 }
 
 .art-card-title a {
@@ -1021,7 +1088,14 @@ a:hover {
     align-items: center;
     overflow-y: auto;
     padding: clamp(60px, 9vh, 90px) 20px clamp(48px, 8vh, 80px);
-    background-color: var(--bg);
+    /* same soft vignette as the page (body::after), so opening a popup
+       doesn't visibly shift the background */
+    background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.18) 100%), var(--bg);
+    overscroll-behavior: contain;
+}
+
+:root[data-theme="light"] .lightbox-backdrop {
+    background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(60, 90, 140, 0.12) 100%), var(--bg);
 }
 
 .lightbox-img {
@@ -1038,6 +1112,34 @@ a:hover {
     width: 100%;
     max-width: 480px;
     margin: auto;
+}
+
+/* every popup (papers, art, projects, research interests) shares this layout:
+   centered title, centered details, then left-aligned body text */
+.modal-title {
+    font-size: clamp(18px, 2.6vh, 22px);
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    color: rgb(var(--text-rgb));
+    margin-bottom: 10px;
+}
+
+.modal-meta {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.modal-meta > p {
+    margin-bottom: 4px;
+}
+
+.info-modal .publication-abstract {
+    text-align: center;
+}
+
+.info-modal .publication-abstract + .publication-abstract {
+    margin-top: 12px;
 }
 
 .info-modal-close {
@@ -1089,14 +1191,22 @@ a:hover {
     border-left-color: rgba(var(--text-rgb), 0.25);
 }
 
+.publication-item.placeholder-card {
+    text-align: center;
+}
+
+.placeholder-card .publication-award {
+    margin: 0;
+    color: rgba(var(--text-rgb), 0.6);
+}
+
 .placeholder-image {
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: clamp(13px, 1.8vh, 16px);
-    font-weight: 600;
-    font-family: 'Reenie Beanie', cursive;
-    color: var(--accent);
+    font-style: italic;
+    color: rgba(var(--text-rgb), 0.6);
 }
 
 /* project logos: a small app-icon tile, not a full-bleed photo */
@@ -1119,7 +1229,6 @@ a:hover {
 /* a card left alone on the last row of a two-column grid sits in the middle
    instead of hugging the left column (phones use one column, so skip there) */
 @media (min-width: 521px) {
-    .publications-list > :last-child:nth-child(odd),
     .art-cards-grid > :last-child:nth-child(odd) {
         grid-column: 1 / -1;
         justify-self: center;
@@ -1235,6 +1344,7 @@ a:hover {
     stroke-width: 1.1;
 }
 
+
 /* Phones: thicker stems so the card vines don't vanish at small sizes */
 @media (max-width: 768px) {
     .vine-frame-stem {
@@ -1284,4 +1394,53 @@ a:hover {
     .page-section:last-of-type {
         padding-bottom: 130px;
     }
+}
+
+/* little laurel before award text */
+.award-accent {
+    width: 1.15em;
+    height: 1.05em;
+    vertical-align: -0.18em;
+    margin-right: 0.3em;
+    overflow: visible;
+}
+
+/* the dark-mode profile photo has an app badge baked into its bottom-right
+   corner — trim the bottom edge off in the enlarged view */
+.pfp-modal-trim {
+    aspect-ratio: 481 / 596;
+    object-fit: cover;
+    object-position: top;
+    width: auto;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.vine-stem-fill {
+    fill: var(--vine-stem);
+}
+
+
+.signature .publication-award {
+    color: var(--accent);
+}
+
+/* short one-line popup text (art, projects) sits centered under the title */
+.info-modal .publication-abstract.modal-body-center {
+    text-align: center;
+}
+
+/* cafe names link to google maps: white like other titles, dotted underline
+   like the other links */
+a.place-link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+a.place-link:hover {
+    text-decoration-style: solid;
 }
