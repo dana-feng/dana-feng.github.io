@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { MdEmail } from 'react-icons/md'
 import { SiGooglescholar } from 'react-icons/si'
@@ -6,6 +6,42 @@ import { FaLinkedin } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from '../ThemeContext'
 import VineFrame from '../components/VineFrame'
+import { VineUnderline } from '../components/Navigation'
+
+// a text link at the bottom of a section, underlined with the same little vine
+// as the active nav tab; hovering (or keyboard focus) grows it in again
+function SectionLink({ href, onClick, children }) {
+  const ref = useRef(null)
+  const [width, setWidth] = useState(0)
+  const [growKey, setGrowKey] = useState(0)
+  // track the label's width (it changes once the handwritten font loads)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => setWidth(el.offsetWidth)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const regrow = () => setGrowKey((k) => k + 1)
+  const props = { onMouseEnter: regrow, onFocus: regrow }
+  const inner = (
+    <>
+      <span ref={ref} className="nav-link-label">{children}</span>
+      {width > 0 && <VineUnderline key={growKey} width={width} />}
+    </>
+  )
+  return (
+    <p className="section-sublink">
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{inner}</a>
+      ) : (
+        <button type="button" onClick={onClick} {...props}>{inner}</button>
+      )}
+    </p>
+  )
+}
 
 const profileImageDark = 'https://i.imgur.com/mBJyrCwl.jpeg'
 const profileImageLight = 'https://i.imgur.com/SYlwzyM.jpeg'
@@ -63,6 +99,54 @@ function FlowerAccent({ className }) {
   )
 }
 
+// a tiny medal drawn in the same palette as the sprig, for awards:
+// two leaf-green ribbon tails and a gold disc with a leaf on each side
+function AwardAccent() {
+  const leaf = 'M0 0 C2 -2.3 4.4 -2.1 5.4 0 C4.4 2.1 2 2.3 0 0 Z'
+  return (
+    <svg viewBox="0 0 24 26" className="award-accent" aria-hidden="true">
+      <path d="M7 1 L11 1 L13.2 11 L10 12.5 Z" className="vine-leaf" />
+      <path d="M17 1 L13 1 L10.8 11 L14 12.5 Z" className="vine-stem-fill" />
+      <path d={leaf} transform="translate(6.6 19) rotate(200)" className="vine-leaf" />
+      <path d={leaf} transform="translate(17.4 19) rotate(-20)" className="vine-leaf" />
+      <circle cx="12" cy="17.5" r="6" className="vine-petal-2" />
+      <circle cx="12" cy="17.5" r="3.6" className="vine-petal" />
+      <circle cx="12" cy="17.5" r="1.5" className="vine-petal-4" />
+    </svg>
+  )
+}
+
+// the venue, linked to the conference's site when there is one (the click
+// doesn't also open the paper's popup)
+function Venue({ pub }) {
+  if (!pub.venueUrl) return pub.venue
+  return (
+    <a href={pub.venueUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+      {pub.venue}
+    </a>
+  )
+}
+
+// a cafe's name, linked to it on google maps (like the venue links; the
+// click doesn't also open the popup)
+function PlaceName({ item }) {
+  if (!item.mapUrl) return item.label
+  return (
+    <a className="place-link" href={item.mapUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+      {item.label}
+    </a>
+  )
+}
+
+function Award({ children }) {
+  return (
+    <span className="publication-award">
+      <AwardAccent />
+      {children}
+    </span>
+  )
+}
+
 function FadeIn({ children, delay = 0 }) {
   return (
     <motion.div
@@ -88,27 +172,30 @@ function highlightAuthor(text) {
 
 const publications = [
   {
-    title: 'from junior to senior: allocating agency and navigating professional growth in agentic ai-mediated software engineering',
-    url: 'https://programs.sigchi.org/chi/2026/program/content/222340',
-    authors: 'dana feng*, bhada yun*, april wang',
-    venue: 'chi 2026',
-    award: '🏅 best paper honorable mention',
-    abstract: 'Juniors enter as AI-natives, seniors adapted mid-career. AI is not just changing how engineers code-it is reshaping who holds agency across work and professional growth. We contribute junior-senior accounts on their usage of agentic AI through a three-phase mixed-methods study: ACTA combined with a Delphi process with 5 seniors, an AI-assisted debugging task with 10 juniors, and blind reviews of junior prompt histories by 5 more seniors. We found that agency in software engineering is primarily constrained by organizational policies rather than individual preferences, with experienced developers maintaining control through detailed delegation while novices struggle between over-reliance and cautious avoidance. Seniors leverage pre-AI foundational instincts to steer modern tools and possess valuable perspectives for mentoring juniors in their early AI-encouraged career development. From synthesis of results, we suggest three practices that focus on preserving agency in software engineering for coding, learning, and mentorship, especially as AI grows increasingly autonomous.'
+    title: 'reviewing how, not just what: prompt trail review for agentic ai-mediated software development',
+    url: null,
+    authors: 'dana feng*, bhada yun*, saurav banka, april yi wang',
+    venue: 'chi 2027',
+    venueUrl: 'https://chi2027.acm.org/',
+    award: null,
+    abstract: 'Every agentic coding session leaves behind a trail of prompts, decisions no pull request shows. In a formative study with 13 software professionals, we discovered potential use cases for prompt trail review (PTR) and a set of navigational challenges. We built two design probes, PTRS1, a plain trail viewer, and PTRS2, which added AI assistance and navigation, and examined them in a counterbalanced study with 20 engineers. Participants inspected the goals, delegation, and verification decisions behind code to formulate AI use and software engineering feedback, identify AI-steering practices, and verify consequential engineering decisions. Some valued summaries and the AI chat for orientation and clarification, while others raised information overload and preferred manual review, revealing diverse needs across understanding, learning, and examining AI-assisted work. We characterize PTR as an emerging review practice, contribute an empirical account of PTR’s perceived uses and interface tensions, and offer design implications for future PTR systems.'
   },
   {
-    title: 'ai phenomenology for understanding human-ai experiences across eras',
-    url: 'https://arxiv.org/pdf/2603.09020',
-    authors: 'bhada yun, evgenia taranova, dana feng, renn su, april wang',
-    venue: 'chi 2026 workshop on human-ai interaction alignment',
-    award: null,
-    abstract: `There is no 'ordinary' when it comes to AI. The human-AI experience is extraordinarily complex and specific to each person, yet dominant measures such as usability scales and engagement metrics flatten away nuance. We argue for AI phenomenology: a research stance that asks "How did it feel?" beyond the standard questions of "How well did it perform?" when interacting with AI systems. AI phenomenology acts as a paradigm for bidirectional human-AI alignment as it foregrounds users' first-person perceptions and interpretations of AI systems over time. We motivate AI phenomenology as a framework that captures how alignment is experienced, negotiated, and updated between users and AI systems. Tracing a lineage from Husserl through postphenomenology to Actor-Network Theory, and grounding our argument in three studies-two longitudinal studies with "Day", an AI companion, and a multi-method study of agentic AI in software engineering-we contribute a set of replicable methodological toolkits for conducting AI phenomenology research: instruments for capturing lived experience across personal and professional contexts, three design concepts (translucent design, agency-aware value alignment, temporal co-evolution tracking), and a concrete research agenda. We offer this toolkit not as a new paradigm but as a practical scaffold that researchers can adapt as AI systems-and the humans who live alongside them-continue to co-evolve.`
+    title: 'from junior to senior: allocating agency and navigating professional growth in agentic ai-mediated software engineering',
+    url: 'https://programs.sigchi.org/chi/2026/program/content/222340',
+    authors: 'dana feng*, bhada yun*, april yi wang',
+    venue: 'chi 2026',
+    venueUrl: 'https://chi2026.acm.org/',
+    award: 'best paper honorable mention',
+    abstract: 'Juniors enter as AI-natives, seniors adapted mid-career. AI is not just changing how engineers code-it is reshaping who holds agency across work and professional growth. We contribute junior-senior accounts on their usage of agentic AI through a three-phase mixed-methods study: ACTA combined with a Delphi process with 5 seniors, an AI-assisted debugging task with 10 juniors, and blind reviews of junior prompt histories by 5 more seniors. We found that agency in software engineering is primarily constrained by organizational policies rather than individual preferences, with experienced developers maintaining control through detailed delegation while novices struggle between over-reliance and cautious avoidance. Seniors leverage pre-AI foundational instincts to steer modern tools and possess valuable perspectives for mentoring juniors in their early AI-encouraged career development. From synthesis of results, we suggest three practices that focus on preserving agency in software engineering for coding, learning, and mentorship, especially as AI grows increasingly autonomous.'
   },
   {
     title: 'generative ai in knowledge work: design implications for data navigation and decision-making',
     url: 'https://programs.sigchi.org/chi/2025/program/content/188449',
     authors: 'bhada yun*, dana feng*, ace chen, afshin nikzad, niloufar salehi',
     venue: 'chi 2025',
-    award: '🏅 best paper honorable mention',
+    venueUrl: 'https://chi2025.acm.org/',
+    award: 'best paper honorable mention',
     abstract: "Our study of 20 knowledge workers revealed a common challenge: the difficulty of synthesizing unstructured information scattered across multiple platforms to make informed decisions. Drawing on their vision of an ideal knowledge synthesis tool, we developed Yodeai, an AI-enabled system, to explore both the opportunities and limitations of AI in knowledge work. Through a user study with 16 product managers, we identified three key requirements for Generative AI in knowledge work: adaptable user control, transparent collaboration mechanisms, and the ability to integrate background knowledge with external information. However, we also found significant limitations, including overreliance on AI, user isolation, and contextual factors outside the AI's reach.As AI tools become increasingly prevalent in professional settings, we propose design principles that emphasize adaptability to diverse workflows, accountability in personal and collaborative contexts, and context- aware interoperability to guide the development of human - centered AI systems for product managers and knowledge workers."
   }
 ]
@@ -155,25 +242,29 @@ function PublicationItem({ pub }) {
     <>
       <VineFrame seed={pub.title}>
         <div className="publication-item" onClick={() => setOpen(true)}>
-          <h3 className="publication-title publication-title-clamped publication-title-small">
-            {pub.title}
-          </h3>
-          <p className="publication-authors publication-authors-clamped">{highlightAuthor(pub.authors)}</p>
-          <p className="publication-venue publication-venue-clamped">{pub.venue}</p>
-          {pub.award && <p className="publication-award">{pub.award}</p>}
+          <h3 className="publication-title">{pub.title}</h3>
+          <p className="publication-authors">{highlightAuthor(pub.authors)}</p>
+          <p className="publication-venue">
+            <Venue pub={pub} />
+            {pub.award && <> · <Award>{pub.award}</Award></>}
+          </p>
         </div>
       </VineFrame>
       <AnimatePresence>
         {open && (
           <InfoModal onClose={() => setOpen(false)}>
-            <h3 className="publication-title">{pub.title}</h3>
-            <p className="publication-authors">{highlightAuthor(pub.authors)}</p>
-            <p className="publication-venue">{pub.venue}</p>
-            {pub.award && <p className="publication-award">{pub.award}</p>}
+            <h3 className="modal-title">{pub.title}</h3>
+            <div className="modal-meta">
+              <p className="publication-authors">{highlightAuthor(pub.authors)}</p>
+              <p className="publication-venue"><Venue pub={pub} /></p>
+              {pub.award && <p><Award>{pub.award}</Award></p>}
+            </div>
             <p className="publication-abstract">{pub.abstract}</p>
-            <p className="check-link">
-              check out the paper <a href={pub.url} target="_blank" rel="noopener noreferrer">here</a>
-            </p>
+            {pub.url && (
+              <p className="check-link">
+                check out the paper <a href={pub.url} target="_blank" rel="noopener noreferrer">here</a>
+              </p>
+            )}
           </InfoModal>
         )}
       </AnimatePresence>
@@ -183,25 +274,28 @@ function PublicationItem({ pub }) {
 
 const artItems = [
   {
+    src: 'https://i.imgur.com/fFhrGHm.jpeg',
+    alt: 'artwork by Dana Feng for Duo Cafe',
+    label: 'duo cafe',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Duo+Cafe+New+York',
+    hrefs: ['https://www.instagram.com/p/DXz_zjXD3rc/?hl=en&img_index=1', 'https://www.yelp.com/biz_photos/duo-cafe-new-york?select_video=sUVaDqo3ppBpxt6QCr1JUQ'],
+    description: <><span className="highlight">large menu prints</span> that hang in their shop</>,
+  },
+  {
     src: 'https://i.imgur.com/QlRLdEt.png',
     alt: 'artwork by Dana Feng for Salswee',
     label: 'salswee',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Salswee+New+York',
     hrefs: ['https://salswee.com/pages/about', 'https://www.instagram.com/p/DWA8lpylV9e/?img_index=1'],
-    description: 'artwork featured on their website and social media',
+    description: <>artwork featured on their <span className="highlight">website</span> and <span className="highlight">social media</span></>,
   },
   {
     src: 'https://i.imgur.com/mmkhYmK.jpeg',
     alt: 'artwork by Dana Feng for Kuih Cafe',
     label: 'kuih cafe',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kuih+Cafe+New+York',
     hrefs: ['https://www.instagram.com/p/DUuB0PEDoR1/?hl=en&img_index=1', 'https://www.instagram.com/p/DMWyyxJsjDP/'],
-    description: 'pastry boxes, stickers, and wall art',
-  },
-  {
-    src: 'https://i.imgur.com/fFhrGHm.jpeg',
-    alt: 'artwork by Dana Feng for Duo Cafe',
-    label: 'duo cafe',
-    hrefs: ['https://www.instagram.com/p/DXz_zjXD3rc/?hl=en&img_index=1', 'https://www.yelp.com/biz_photos/duo-cafe-new-york?select_video=sUVaDqo3ppBpxt6QCr1JUQ'],
-    description: 'large menu prints that hang in their shop',
+    description: <><span className="highlight">pastry boxes</span>, <span className="highlight">stickers</span>, and <span className="highlight">wall art</span></>,
   },
 ]
 
@@ -211,14 +305,11 @@ function ArtItem({ item }) {
   return (
     <>
       <VineFrame seed={item.label}>
-        <div className="art-card" onClick={() => setOpen(true)}>
-          <div className="art-card-image-wrap">
-            <img src={item.src} alt={item.alt} className="art-card-img" />
-          </div>
-          <div className="art-card-body">
-            <h3 className="art-card-title">
-              <span className="highlight">{item.label}</span>
-            </h3>
+        <div className="publication-item row-with-thumb art-row" onClick={() => setOpen(true)}>
+          <img src={item.src} alt={item.alt} className="row-thumb" />
+          <div>
+            <h3 className="publication-title"><PlaceName item={item} /></h3>
+            <p className="publication-venue">{item.description}</p>
           </div>
         </div>
       </VineFrame>
@@ -226,8 +317,8 @@ function ArtItem({ item }) {
         {open && (
           <InfoModal onClose={() => setOpen(false)} className="art-modal">
             <img src={item.src} alt={item.alt} className="art-modal-img" />
-            <h3 className="art-card-title art-modal-title highlight">{item.label}</h3>
-            <p className="publication-abstract">{item.description}</p>
+            <h3 className="modal-title"><PlaceName item={item} /></h3>
+            <p className="publication-abstract modal-body-center">{item.description}</p>
             <p className="check-link">
               check more out{' '}
               {item.hrefs.map((href, i) => (
@@ -246,16 +337,13 @@ function ArtItem({ item }) {
 
 function ArtGrid() {
   return (
-    <div className="art-cards-grid">
-      <div className="art-card placeholder-card" aria-disabled="true">
-        <div className="art-card-image-wrap placeholder-image">oil painting coming soon</div>
+    <div className="publications-list">
+      <div className="publication-item placeholder-card" aria-disabled="true">
+        <p className="publication-award">oil painting coming soon</p>
       </div>
       {artItems.map((item, i) => (
         <ArtItem key={i} item={item} />
       ))}
-      <a href="https://danascorner.vercel.app/" target="_blank" rel="noopener noreferrer" className="art-card art-site-card">
-        see my art site!
-      </a>
     </div>
   )
 }
@@ -263,7 +351,7 @@ function ArtGrid() {
 function PlaceholderCard() {
   return (
     <div className="publication-item placeholder-card" aria-disabled="true">
-      <p className="publication-award" style={{ textAlign: 'center' }}>new paper coming soon</p>
+      <p className="publication-award">new project coming soon</p>
     </div>
   )
 }
@@ -295,22 +383,23 @@ function ProjectItem({ project }) {
   return (
     <>
       <VineFrame seed={project.title}>
-      <div className="art-card" onClick={() => setOpen(true)}>
-        <div className="art-card-image-wrap project-logo-wrap">
-          <img src={project.src} alt={`${project.title} logo`} className="project-logo" />
-        </div>
-        <div className="art-card-body">
-          <h3 className="art-card-title">
-            <span className="highlight">{project.title}</span>
-          </h3>
-          <p className="publication-authors publication-authors-clamped" style={{ marginTop: 2, marginBottom: 0 }}>{project.subtitle}</p>
+      <div className="publication-item row-with-thumb" onClick={() => setOpen(true)}>
+        <img src={project.src} alt={`${project.title} logo`} className="row-thumb row-thumb-logo" />
+        <div>
+          <h3 className="publication-title">{project.title}</h3>
+          <p className="publication-authors">{project.subtitle}</p>
+          <p className="publication-venue">{project.description}</p>
         </div>
       </div>
       </VineFrame>
       <AnimatePresence>
         {open && (
-          <InfoModal onClose={() => setOpen(false)} className="art-modal">
-            <p className="publication-abstract" style={{ textAlign: 'center' }}>{project.description}</p>
+          <InfoModal onClose={() => setOpen(false)}>
+            <h3 className="modal-title">{project.title}</h3>
+            <div className="modal-meta">
+              <p className="publication-authors">{project.subtitle}</p>
+            </div>
+            <p className="publication-abstract modal-body-center">{project.description}</p>
           </InfoModal>
         )}
       </AnimatePresence>
@@ -323,19 +412,15 @@ function ResearchInterests() {
 
   return (
     <>
-      <VineFrame seed="research interests">
-        <div className="publication-item" onClick={() => setOpen(true)}>
-          <p className="publication-award" style={{ textAlign: 'center' }}>research interests</p>
-        </div>
-      </VineFrame>
+      <SectionLink onClick={() => setOpen(true)}>read research interests</SectionLink>
       <AnimatePresence>
         {open && (
           <InfoModal onClose={() => setOpen(false)}>
-            <p className="publication-award" style={{ textAlign: 'center', marginBottom: 14 }}>research interests</p>
-            <p className="publication-abstract" style={{ marginBottom: 10 }}>
+            <h3 className="modal-title">research interests</h3>
+            <p className="publication-abstract">
               i aim to understand not only how technological tools and systems are built, but also why they are built and how they, in turn, shape the people who use them. as someone who actively works with and is affected by rapidly evolving technologies (especially ai), i am attentive to the ways these tools influence how knowledge workers collaborate, learn, and develop expertise. this includes both their benefits and their unintended consequences, such as shifts in agency or increased reliance / cognitive offloading.
             </p>
-            <p className="publication-abstract" style={{ marginBottom: 10 }}>
+            <p className="publication-abstract">
               i work at the intersection of academia and industry, grounding research in the lived realities of knowledge workers while seeing how we can make improvements. my goal is to both study and build systems that meaningfully support human development, rather than simply optimizing for efficiency.
             </p>
           </InfoModal>
@@ -347,17 +432,27 @@ function ResearchInterests() {
 
 function ProfilePicture() {
   const { theme } = useTheme()
+  const [open, setOpen] = useState(false)
   const src = theme === 'light' ? profileImageLight : profileImageDark
   return (
-    <VineFrame seed="profile" radius={10} className="vine-frame-inline" blooms={0.1}>
-    <div className="profile-picture-wrapper">
-      <img
-        src={src}
-        alt="dana feng"
-        className="profile-picture"
-      />
-    </div>
-    </VineFrame>
+    <>
+      <VineFrame seed="profile" radius={10} className="vine-frame-inline" blooms={0.1} lush>
+      <button type="button" className="profile-picture-wrapper" onClick={() => setOpen(true)} aria-label="open photo">
+        <img
+          src={src}
+          alt="dana feng"
+          className="profile-picture"
+        />
+      </button>
+      </VineFrame>
+      <AnimatePresence>
+        {open && (
+          <InfoModal onClose={() => setOpen(false)}>
+            <img src={src} alt="dana feng" className={`art-modal-img${theme === 'light' ? '' : ' pfp-modal-trim'}`} />
+          </InfoModal>
+        )}
+      </AnimatePresence>
+    </>
   )
 }
 
@@ -426,11 +521,11 @@ function About() {
                 <PublicationItem pub={pub} />
               </FadeIn>
             ))}
-
-            <FadeIn delay={0.32}>
-              <ResearchInterests />
-            </FadeIn>
           </div>
+
+          <FadeIn delay={0.32}>
+            <ResearchInterests />
+          </FadeIn>
         </div>
       </section>
 
@@ -443,6 +538,10 @@ function About() {
           <FadeIn delay={0.08}>
             <ArtGrid />
           </FadeIn>
+
+          <FadeIn delay={0.16}>
+            <SectionLink href="https://danascorner.vercel.app/">see my art site</SectionLink>
+          </FadeIn>
         </div>
       </section>
 
@@ -452,7 +551,7 @@ function About() {
             <h2 className="section-heading">projects <FlowerAccent className="heading-accent" /></h2>
           </FadeIn>
 
-          <div className="art-cards-grid">
+          <div className="publications-list">
             {projects.map((project, i) => (
               <FadeIn key={i} delay={i * 0.08}>
                 <ProjectItem project={project} />

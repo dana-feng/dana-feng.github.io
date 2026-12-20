@@ -11,7 +11,7 @@ function pathFor(id) {
 
 // the active tab's underline: a little vine that grows left to right,
 // puts out two leaves and opens a flower at the end
-function VineUnderline({ width }) {
+export function VineUnderline({ width }) {
   const reduceMotion = useReducedMotion()
   const w = Math.max(width, 20)
   const end = w - 5
@@ -100,7 +100,22 @@ function Navigation() {
       const el = document.getElementById(id)
       if (el) observer.observe(el)
     })
-    return () => observer.disconnect()
+    // a short last section may never reach the middle of the screen — mark it
+    // active once the page is scrolled to the bottom
+    const onScroll = () => {
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      if (!atBottom) return
+      const last = sections[sections.length - 1]
+      setActive(last)
+      if (window.location.pathname !== pathFor(last)) {
+        window.history.replaceState(window.history.state, '', pathFor(last))
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   return (

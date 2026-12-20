@@ -22,7 +22,7 @@ function Signature() {
             <span className="theme-switch-knob" aria-hidden="true" />
           </button>
         </span>
-        <p className="publication-award">last updated november 2026</p>
+        <p className="publication-award">last updated december 2026</p>
       </footer>
     </div>
   )
